@@ -1,5 +1,6 @@
 .dart_tool/
 .packages
 build/
+coverage/
 .env
 *.exe

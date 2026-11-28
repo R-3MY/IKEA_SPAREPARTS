@@ -68,10 +68,12 @@ void main() {
       final embeds = sentBody!['embeds'] as List<dynamic>;
       final embed = embeds.first as Map<String, dynamic>;
       expect(embed['title'], 'SLEEVE');
-      expect((embed['thumbnail'] as Map<String, dynamic>)['url'], availablePart.imageUrl);
+      expect((embed['thumbnail'] as Map<String, dynamic>)['url'],
+          availablePart.imageUrl);
     });
 
-    test('sends multipart request with attachment when image download succeeds', () async {
+    test('sends multipart request with attachment when image download succeeds',
+        () async {
       final raw = img.Image(width: 20, height: 20);
       final pngBytes = Uint8List.fromList(img.encodePng(raw));
       String? sentContentType;
@@ -98,7 +100,9 @@ void main() {
       expect(sentBody, contains('attachment://10114315.png'));
     });
 
-    test('falls back to JSON POST when image download throws and uses out-of-stock color', () async {
+    test(
+        'falls back to JSON POST when image download throws and uses out-of-stock color',
+        () async {
       Map<String, dynamic>? sentBody;
       const outOfStockPart = SparePart(
         itemId: '10114318',

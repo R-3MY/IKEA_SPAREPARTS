@@ -43,11 +43,14 @@ void main() {
       service.close();
     });
 
-    test('returns null when response is not a list or element is not a map', () async {
+    test('returns null when response is not a list or element is not a map',
+        () async {
       final nonListClient = MockClient((_) async => http.Response('{}', 200));
-      expect(await IkeaApiService(client: nonListClient).fetchPart('1'), isNull);
+      expect(
+          await IkeaApiService(client: nonListClient).fetchPart('1'), isNull);
 
-      final nonMapClient = MockClient((_) async => http.Response('["bad"]', 200));
+      final nonMapClient =
+          MockClient((_) async => http.Response('["bad"]', 200));
       expect(await IkeaApiService(client: nonMapClient).fetchPart('1'), isNull);
     });
 

@@ -1,0 +1,7 @@
+services:
+  ikea-spareparts:
+    build: .
+    container_name: ikea-spareparts
+    restart: unless-stopped
+    env_file:
+      - .env

@@ -86,38 +86,14 @@ Future<void> main(List<String> args) async {
   );
 
   while (running) {
-    for (final partId in partIds) {
-      if (!running) break;
-      try {
-        final part = await ikeaApi.fetchPart(partId);
-        if (part == null) {
-          stdout.writeln('[$partId] Not found.');
-          continue;
-        }
-
-        stdout.writeln(
-          '[$partId] ${part.partName} -> ${part.status} (stock: ${part.stock})',
-        );
-
-        if (part.isAvailable) {
-          if (notifyAll || !notifiedInStock.contains(partId)) {
-            await discord.notifyPart(part);
-            notifiedInStock.add(partId);
-            stdout.writeln('[$partId] Discord notification sent (in stock).');
-          }
-        } else {
-          notifiedInStock.remove(partId);
-          if (notifyAll) {
-            await discord.notifyPart(part);
-            stdout.writeln(
-              '[$partId] Discord notification sent (debug: out of stock).',
-            );
-          }
-        }
-      } catch (e) {
-        stderr.writeln('[$partId] Error: $e');
-      }
-    }
+    await _checkAllParts(
+      partIds: partIds,
+      ikeaApi: ikeaApi,
+      discord: discord,
+      notifiedInStock: notifiedInStock,
+      notifyAll: notifyAll,
+      isRunning: () => running,
+    );
 
     if (intervalSeconds <= 0 || !running) {
       break;
@@ -137,4 +113,46 @@ Future<void> main(List<String> args) async {
   await sigtermSub.cancel();
   ikeaApi.close();
   discord.close();
+}
+
+Future<void> _checkAllParts({
+  required List<String> partIds,
+  required IkeaApiService ikeaApi,
+  required DiscordService discord,
+  required Set<String> notifiedInStock,
+  required bool notifyAll,
+  required bool Function() isRunning,
+}) async {
+  for (final partId in partIds) {
+    if (!isRunning()) break;
+    try {
+      final part = await ikeaApi.fetchPart(partId);
+      if (part == null) {
+        stdout.writeln('[$partId] Not found.');
+        continue;
+      }
+
+      stdout.writeln(
+        '[$partId] ${part.partName} -> ${part.status} (stock: ${part.stock})',
+      );
+
+      if (part.isAvailable) {
+        if (notifyAll || !notifiedInStock.contains(partId)) {
+          await discord.notifyPart(part);
+          notifiedInStock.add(partId);
+          stdout.writeln('[$partId] Discord notification sent (in stock).');
+        }
+      } else {
+        notifiedInStock.remove(partId);
+        if (notifyAll) {
+          await discord.notifyPart(part);
+          stdout.writeln(
+            '[$partId] Discord notification sent (debug: out of stock).',
+          );
+        }
+      }
+    } catch (e) {
+      stderr.writeln('[$partId] Error: $e');
+    }
+  }
 }

@@ -1,60 +1,41 @@
 import 'dart:convert';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
-import 'package:image/image.dart' as img;
 
 import '../models/spare_part.dart';
+import 'image_service.dart';
 
 /// Sends stock alert notifications to a Discord webhook.
 class DiscordService {
   final String webhookUrl;
   final String? roleId;
   final http.Client _client;
+  final ImageService _imageService;
 
   DiscordService({
     required this.webhookUrl,
     this.roleId,
     http.Client? client,
-  }) : _client = client ?? http.Client();
+    ImageService? imageService,
+  })  : _client = client ?? http.Client(),
+        _imageService = imageService ?? const ImageService();
 
-  /// Downloads [imageUrl] and adds a white margin with rounded corners.
-  Future<Uint8List?> _buildRoundedThumbnail(String imageUrl) async {
+  Future<Uint8List?> _fetchRoundedThumbnail(String imageUrl) async {
     try {
       final res = await _client.get(Uri.parse(imageUrl));
       if (res.statusCode != 200) return null;
-
-      final src = img.decodeImage(res.bodyBytes);
-      if (src == null) return null;
-
-      final pad = math.max(12, (math.max(src.width, src.height) * 0.1).round());
-      final outW = src.width + pad * 2;
-      final outH = src.height + pad * 2;
-      final radius = math.max(12, (math.min(outW, outH) * 0.08).round());
-
-      final canvas = img.Image(width: outW, height: outH, numChannels: 4);
-      img.fill(canvas, color: img.ColorRgba8(255, 255, 255, 255));
-      img.compositeImage(canvas, src, dstX: pad, dstY: pad);
-
-      final r2 = radius * radius;
-      for (var y = 0; y < outH; y++) {
-        for (var x = 0; x < outW; x++) {
-          final dx = x < radius
-              ? radius - x
-              : (x >= outW - radius ? x - (outW - radius - 1) : 0);
-          final dy = y < radius
-              ? radius - y
-              : (y >= outH - radius ? y - (outH - radius - 1) : 0);
-          if (dx > 0 && dy > 0 && (dx * dx + dy * dy) > r2) {
-            canvas.setPixelRgba(x, y, 0, 0, 0, 0);
-          }
-        }
-      }
-
-      return Uint8List.fromList(img.encodePng(canvas));
+      return _imageService.addRoundedWhitePadding(res.bodyBytes);
     } catch (_) {
       return null;
+    }
+  }
+
+  void _assertSuccess(http.Response response) {
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception(
+        'Discord webhook returned ${response.statusCode}: ${response.body}',
+      );
     }
   }
 
@@ -64,7 +45,7 @@ class DiscordService {
     final hasRole = roleId != null && roleId!.isNotEmpty;
     final title = part.partName.isNotEmpty ? part.partName : 'Pièce IKEA';
 
-    final processedImage = await _buildRoundedThumbnail(part.imageUrl);
+    final processedImage = await _fetchRoundedThumbnail(part.imageUrl);
     final filename = '${part.itemId}.png';
     final thumbnailUrl =
         processedImage != null ? 'attachment://$filename' : part.imageUrl;
@@ -114,12 +95,7 @@ class DiscordService {
         );
 
       final streamed = await _client.send(request);
-      final response = await http.Response.fromStream(streamed);
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        throw Exception(
-          'Discord webhook returned ${response.statusCode}: ${response.body}',
-        );
-      }
+      _assertSuccess(await http.Response.fromStream(streamed));
       return;
     }
 
@@ -128,12 +104,7 @@ class DiscordService {
       headers: {'Content-Type': 'application/json'},
       body: jsonEncode(payload),
     );
-
-    if (response.statusCode < 200 || response.statusCode >= 300) {
-      throw Exception(
-        'Discord webhook returned ${response.statusCode}: ${response.body}',
-      );
-    }
+    _assertSuccess(response);
   }
 
   void close() => _client.close();

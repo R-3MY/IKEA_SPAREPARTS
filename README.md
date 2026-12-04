@@ -1,7 +1,7 @@
 # IKEA Spare Parts Monitor
 
-[![CI](https://github.com/R-3MY/IKEA_SPAREPARTS_CHECKER/actions/workflows/ci.yml/badge.svg)](https://github.com/R-3MY/IKEA_SPAREPARTS_CHECKER/actions/workflows/ci.yml)
-[![Integration Check](https://github.com/R-3MY/IKEA_SPAREPARTS_CHECKER/actions/workflows/integration.yml/badge.svg)](https://github.com/R-3MY/IKEA_SPAREPARTS_CHECKER/actions/workflows/integration.yml)
+[![CI](https://github.com/R-3MY/IKEA_SPAREPARTS/actions/workflows/ci.yml/badge.svg)](https://github.com/R-3MY/IKEA_SPAREPARTS/actions/workflows/ci.yml)
+[![Integration Check](https://github.com/R-3MY/IKEA_SPAREPARTS/actions/workflows/integration.yml/badge.svg)](https://github.com/R-3MY/IKEA_SPAREPARTS/actions/workflows/integration.yml)
 
 Outil léger en Dart (dockérisé en multi-stage sur `scratch`) pour surveiller la disponibilité des pièces détachées IKEA et envoyer une notification Discord avec mention de rôle dès qu'une pièce revient en stock.
 
